@@ -120,6 +120,21 @@ The `INSTALL` and `README.md` inside the 2.6.2 tarball date from 2022 and no lon
 
 - **Arch:** add `task` to `IgnorePkg` in `/etc/pacman.conf`.
 
+### The next 2.6.x, before it's released
+
+`linuxcaffe/taskwarrior-2.x` carries the 2.6.x maintenance line: fixes only (build fixes for new compilers,
+upstream bug fixes picked from later versions), same data files, safe beside stations on 2.6.2. Its
+`2.6-dev` branch is the next 2.6.x as it stands. To live on it:
+
+```bash
+TASK_REF=2.6-dev bash install.sh        # or a tag, e.g. TASK_REF=v2.6.3
+```
+
+It clones that ref (with its libshared, from `linuxcaffe/libshared`), builds it the same way into `~/.local`,
+and remembers the ref in `~/.local/share/doc/task/built-from`. Running the installer again (under `tw`:
+`~/.task/scripts/taskwarrior-2.6`) rebuilds only when the ref has moved. `TASK_REF=release` goes back to the
+2.6.2 release. Linux only: on Termux the `task2` deb is the release. Needs `git` as well as the build tools.
+
 ## What's here
 
 | Path | What | Source |
@@ -138,7 +153,7 @@ Checksums of all of them: `SHA256SUMS` (`sha256sum -c SHA256SUMS`).
 ## Coming
 
 - A `task2` deb for Debian, Ubuntu and Raspberry Pi OS (amd64, arm64), from Debian's packaging above.
-- Rebuilding the Termux deb from its recipe, rather than keeping the one file.
+- Rebuilding the Termux deb from its recipe at each 2.6.x release tag, rather than keeping the one file.
 - A tested way to bring tasks saved from 3.x into 2.6.2.
 
 ## License

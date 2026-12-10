@@ -9,6 +9,11 @@
 # installs them. Run it again any time; it only acts when there's something to do.
 #
 # TASK_PREFIX=/somewhere builds into /somewhere instead of ~/.local (it must be writable by you).
+#
+# TASK_REF=2.6-dev (a branch or tag of linuxcaffe/taskwarrior-2.x) builds that instead of the 2.6.2
+# release, Linux only: for living on the next 2.6.x before it's released. The ref is remembered: run
+# this again (~/.task/scripts/taskwarrior-2.6) and it rebuilds only when the ref has moved.
+# TASK_REF=release goes back to the release.
 # Questions are read from the terminal; with none, each takes its default (no).
 # Everything runs from main, called on the last line: a download cut short runs nothing.
 
@@ -21,6 +26,9 @@ DEB_SHA256="bd80e37006fc59a4faaba4a74d99883bc1e4141c711c5fc4775625f667b594a8"
 SRC="task-2.6.2.tar.gz"
 SRC_SHA256="b1d3a7f000cd0fd60640670064e0e001613c9e1cb2242b9b3a9066c78862cfec"
 PREFIX_DIR="${TASK_PREFIX:-$HOME/.local}"
+SRC_REPO="https://github.com/linuxcaffe/taskwarrior-2.x"
+STAMP="$PREFIX_DIR/share/doc/task/built-from"   # "repo ref sha" of a TASK_REF build
+REF=""                                           # the ref to build (set in main), or empty for the release
 LOG="${XDG_CACHE_HOME:-$HOME/.cache}/taskwarrior-2.6/build.log"
 WORK=""   # a temp folder, removed on exit
 
@@ -149,31 +157,15 @@ deps_line() {
 
 has_header() { printf '#include <%s>\n' "$1" | c++ -E -x c++ - >/dev/null 2>&1; }
 
-install_linux() {
-    local missing=() c
-    for c in cmake make c++ tar; do command -v "$c" >/dev/null 2>&1 || missing+=("$c"); done
-    if command -v c++ >/dev/null 2>&1; then
-        has_header uuid/uuid.h     || missing+=("uuid headers")
-        has_header gnutls/gnutls.h || missing+=("gnutls headers")
-    fi
-    if [ ${#missing[@]} -gt 0 ]; then
-        warn "building 2.6.2 needs: ${missing[*]}"
-        say "        $(deps_line)"
-        fail "install those, then run this again"
-    fi
-    ok "build tools"
-    mkdir -p "$PREFIX_DIR" 2>/dev/null && [ -w "$PREFIX_DIR" ] \
-        || fail "$PREFIX_DIR isn't writable by you; this doesn't use sudo (pick another TASK_PREFIX)"
-
-    say "Downloading $SRC"
-    local tgz jobs
-    tgz=$(fetch "source/$SRC" "$SRC_SHA256")
-    tar xzf "$tgz" -C "$WORK"
+# build_install DIR LABEL: cmake, make, make install from source in DIR, keep the install list, check
+# the result. Prints where it went.
+build_install() {
+    local dir=$1 label=$2 jobs
     jobs=$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
     mkdir -p "${LOG%/*}"
-    say "Building Taskwarrior 2.6.2 (a couple of minutes; the log is $(tilde "$LOG"))"
+    say "Building Taskwarrior $label (a couple of minutes; the log is $(tilde "$LOG"))"
     # CMAKE_POLICY_VERSION_MINIMUM: CMake 4 refuses 2.6.2's cmake_minimum_required(3.0); older CMake ignores it
-    if ! ( cd "$WORK/task-2.6.2" &&
+    if ! ( cd "$dir" &&
            cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
                  -DCMAKE_INSTALL_PREFIX="$PREFIX_DIR" . &&
            make -j"$jobs" && make install ) >"$LOG" 2>&1 </dev/null; then
@@ -183,11 +175,65 @@ install_linux() {
     # What make install put where, kept with it: removing it is xargs rm -f < this file
     local list="$PREFIX_DIR/share/doc/task/install_manifest.txt"
     # (CMake's list has no newline at its end: echo, or its last file and $list share a line)
-    { cat "$WORK/task-2.6.2/install_manifest.txt"; echo; printf '%s\n' "$list"; } >"$list" 2>/dev/null || true
+    { cat "$dir/install_manifest.txt"; echo; printf '%s\n' "$list" "$STAMP"; } >"$list" 2>/dev/null || true
     local bin="$PREFIX_DIR/bin/task" v
     v=$("$bin" --version 2>/dev/null </dev/null | head -1 || true)
-    [[ $v == 2.6.* ]] || fail "built and installed, but $bin --version says '${v:-nothing}'"
+    [[ $v == 2.* ]] || fail "built and installed, but $bin --version says '${v:-nothing}'"
     ok "Taskwarrior $v in $(tilde "$bin")"
+}
+
+# remote_sha REF: the commit REF names in $SRC_REPO (a tag's commit, not the tag), or nothing
+remote_sha() {
+    local out
+    out=$(git ls-remote "$SRC_REPO" "refs/heads/$1" "refs/tags/$1" "refs/tags/$1^{}" 2>/dev/null) || return 0
+    # an annotated tag lists the tag and then its commit (^{}); prefer the commit
+    { grep -F "refs/tags/$1^{}" <<<"$out" || grep -F "refs/heads/$1" <<<"$out" || head -1 <<<"$out"; } \
+        | head -1 | cut -f1
+}
+
+install_linux() {
+    local missing=() c
+    for c in cmake make c++ tar; do command -v "$c" >/dev/null 2>&1 || missing+=("$c"); done
+    [ -z "$REF" ] || command -v git >/dev/null 2>&1 || missing+=("git")
+    if command -v c++ >/dev/null 2>&1; then
+        has_header uuid/uuid.h     || missing+=("uuid headers")
+        has_header gnutls/gnutls.h || missing+=("gnutls headers")
+    fi
+    if [ ${#missing[@]} -gt 0 ]; then
+        warn "building Taskwarrior needs: ${missing[*]}"
+        say "        $(deps_line)"
+        [[ " ${missing[*]} " != *" git "* ]] || say "        and git: sudo apt install git (or your package manager's)"
+        fail "install those, then run this again"
+    fi
+    ok "build tools"
+    mkdir -p "$PREFIX_DIR" 2>/dev/null && [ -w "$PREFIX_DIR" ] \
+        || fail "$PREFIX_DIR isn't writable by you; this doesn't use sudo (pick another TASK_PREFIX)"
+
+    local bin="$PREFIX_DIR/bin/task"
+    if [ -n "$REF" ]; then
+        local sha
+        sha=$(remote_sha "$REF")
+        [ -n "$sha" ] || fail "$SRC_REPO has no branch or tag '$REF'"
+        if [ -x "$bin" ] && [ "$(cat "$STAMP" 2>/dev/null)" = "$SRC_REPO $REF $sha" ]; then
+            ok "Taskwarrior $("$bin" --version 2>/dev/null </dev/null | head -1) in $(tilde "$bin") is $REF as it is now (${sha:0:9}): nothing to do"
+            return 0
+        fi
+        say "Fetching $REF (${sha:0:9}) from $SRC_REPO"
+        git clone -q --depth 1 --branch "$REF" --recurse-submodules "$SRC_REPO" "$WORK/src" </dev/null \
+            || fail "could not clone $REF of $SRC_REPO"
+        sha=$(git -C "$WORK/src" rev-parse HEAD)
+        build_install "$WORK/src" "$REF (${sha:0:9})"
+        printf '%s %s %s\n' "$SRC_REPO" "$REF" "$sha" >"$STAMP"
+        say "        Built from $REF; run $(tilde "$HOME/.task/scripts/taskwarrior-2.6") again to rebuild when $REF moves"
+        say "        (TASK_REF=release goes back to the 2.6.2 release)."
+    else
+        say "Downloading $SRC"
+        local tgz
+        tgz=$(fetch "source/$SRC" "$SRC_SHA256")
+        tar xzf "$tgz" -C "$WORK"
+        build_install "$WORK/task-2.6.2" 2.6.2
+        rm -f "$STAMP"
+    fi
 
     hash -r
     local first; first=$(command -v task || true)
@@ -200,18 +246,30 @@ install_linux() {
         say "        Put $(tilde "$PREFIX_DIR/bin") before it, or remove that one."
     fi
     say "        Your package manager doesn't know about this task, so it never upgrades it to 3.x."
-    say "        Removing it, should you ever: xargs rm -f < $(tilde "$list")"
+    say "        Removing it, should you ever: xargs rm -f < $(tilde "$PREFIX_DIR/share/doc/task/install_manifest.txt")"
 }
 
 main() {
-    say "Taskwarrior 2.6.2"
+    # TASK_REF: given, or remembered from the last ref build; "release" forgets it
+    local stamped=""; [ -f "$STAMP" ] && stamped=$(cut -d' ' -f2 "$STAMP")
+    case "${TASK_REF-}" in
+        release) REF="" ;;
+        "")      REF=$stamped ;;
+        *)       REF=$TASK_REF ;;
+    esac
+    if [ -n "$REF" ]; then say "Taskwarrior 2.x from $REF ($SRC_REPO)"; else say "Taskwarrior 2.6.2"; fi
     say ""
+    if [ -n "$REF" ] && is_termux; then
+        fail "TASK_REF builds on Linux; on Termux the task2 deb is the release (termux/build.sh makes one)"
+    fi
     command -v curl >/dev/null 2>&1 || fail "curl not found: install it, then run this again"
     trap '[ -z "$WORK" ] || rm -rf "$WORK"' EXIT
 
     local v; v=$(task_version)
     case "$v" in
-        2.6.*) ok "Taskwarrior $v is installed ($(command -v task)): nothing to do"; return 0 ;;
+        2.*)   if [ -z "$REF" ] && { [ -z "${TASK_REF-}" ] || [ -z "$stamped" ]; }; then
+                   ok "Taskwarrior $v is installed ($(command -v task)): nothing to do"; return 0
+               fi ;;
         "")    ;;
         *)     replace_other "$v" ;;
     esac
