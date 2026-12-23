@@ -3,6 +3,7 @@
 #
 #   pkg install cmake clang make libgnutls libuuid libandroid-glob
 #   bash build-task2.sh task-2.6.3.tar.gz [REVISION]      # → ./task2_2.6.3-1_aarch64.deb
+#   (a task-2.7.0-dev.tar.gz gives 2.7.0~dev)
 #
 # The files and dependencies are those of Termux's own last 2.6 package (build.sh, its recipe). It's
 # named task2 and conflicts with taskwarrior, so pkg never "upgrades" it to 3.x.
@@ -12,8 +13,9 @@ set -euo pipefail
 TARBALL=$(realpath "${1:?Usage: $0 task-VERSION.tar.gz [REVISION]}")
 REVISION=${2:-1}
 VERSION=$(basename "$TARBALL" .tar.gz); VERSION=${VERSION#task-}
+DEBVERSION="${VERSION/-dev/\~dev}-$REVISION"     # ~ sorts before the release: 2.7.0~dev < 2.7.0
 ARCH=$(dpkg --print-architecture)
-OUT="$PWD/task2_${VERSION}-${REVISION}_${ARCH}.deb"
+OUT="$PWD/task2_${DEBVERSION}_${ARCH}.deb"
 WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 
 tar xzf "$TARBALL" -C "$WORK"
@@ -38,7 +40,7 @@ Package: task2
 Architecture: $ARCH
 Installed-Size: $(du -sk "$PKG/data" | cut -f1)
 Maintainer: linuxcaffe <https://github.com/linuxcaffe/taskwarrior-2.6>
-Version: $VERSION-$REVISION
+Version: $DEBVERSION
 Homepage: https://github.com/linuxcaffe/taskwarrior-2.x
 Depends: libc++, libgnutls, libuuid, libandroid-glob
 Conflicts: taskwarrior
