@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
-# Taskwarrior 2.6.2 on this machine: Termux gets the task2 deb, Linux builds the 2.6.2 release into
+# Taskwarrior 2.6.3 on this machine: Termux gets the task2 deb, Linux builds the release into
 # ~/.local (no sudo).
 #
 #   curl -fsSL https://raw.githubusercontent.com/linuxcaffe/taskwarrior-2.6/main/install.sh | bash
 #
-# 2.6.x already there: says so, changes nothing. 3.x there: removes nothing without a yes, and saves
+# An older 2.x this installed (or the task2 deb): updated. An older 2.x from elsewhere: left alone, and
+# says how to get this one. This version or a newer 2.x: nothing to do. 3.x there: removes nothing without a yes, and saves
 # your tasks (task export) before it removes anything. Missing build tools: prints the one line that
 # installs them. Run it again any time; it only acts when there's something to do.
 #
 # TASK_PREFIX=/somewhere builds into /somewhere instead of ~/.local (it must be writable by you).
 #
-# TASK_REF=2.6-dev (a branch or tag of linuxcaffe/taskwarrior-2.x) builds that instead of the 2.6.2
+# TASK_REF=2.6-dev (a branch or tag of linuxcaffe/taskwarrior-2.x) builds that instead of the
 # release, Linux only: for living on the next 2.6.x before it's released. The ref is remembered: run
 # this again (~/.task/scripts/taskwarrior-2.6) and it rebuilds only when the ref has moved.
-# TASK_REF=release goes back to the release.
+# TASK_REF=release goes back to the release, and installs it beside a 2.x from elsewhere.
 # Questions are read from the terminal; with none, each takes its default (no).
 # Everything runs from main, called on the last line: a download cut short runs nothing.
 
@@ -21,10 +22,11 @@ set -euo pipefail
 
 RAW="https://raw.githubusercontent.com/linuxcaffe/taskwarrior-2.6/main"
 REPO="https://github.com/linuxcaffe/taskwarrior-2.6"
-DEB="task2_2.6.2-3_aarch64.deb"
-DEB_SHA256="bd80e37006fc59a4faaba4a74d99883bc1e4141c711c5fc4775625f667b594a8"
-SRC="task-2.6.2.tar.gz"
-SRC_SHA256="b1d3a7f000cd0fd60640670064e0e001613c9e1cb2242b9b3a9066c78862cfec"
+VERSION="2.6.3"
+DEB="task2_2.6.3-1_aarch64.deb"
+DEB_SHA256="e502d59c8e18670c76606f4020cfe3457848fe2827f3040be292c01af4f1f2a6"
+SRC="task-$VERSION.tar.gz"
+SRC_SHA256="cac50bb61f517391f58cb205eaa210dcf8c465061cffa436b438b895513f7fa9"
 PREFIX_DIR="${TASK_PREFIX:-$HOME/.local}"
 SRC_REPO="https://github.com/linuxcaffe/taskwarrior-2.x"
 STAMP="$PREFIX_DIR/share/doc/task/built-from"   # "repo ref sha" of a TASK_REF build
@@ -70,6 +72,16 @@ fetch() {
     printf '%s' "$WORK/$name"
 }
 
+# older A B: A is a lower version than B (2.6.4-dev is newer than 2.6.3)
+older() { [ "$1" != "$2" ] && [ "$(printf '%s\n' "$1" "$2" | sort -V | head -1)" = "$1" ]; }
+
+# Whether the task that runs here is one this script put there: the task2 deb, or its build
+ours() {
+    if is_termux; then dpkg -s task2 >/dev/null 2>&1; return; fi
+    [ -f "$PREFIX_DIR/share/doc/task/install_manifest.txt" ] \
+        && [ "$(readlink -f "$(command -v task)")" = "$(readlink -f "$PREFIX_DIR/bin/task")" ]
+}
+
 # The package manager that owns a file, as "manager package", or nothing
 owner() {
     local f=$1 p
@@ -109,8 +121,8 @@ replace_other() {
         dnf)    remove="sudo dnf remove -y $pkg" ;;
     esac
     say "        Replacing it: your tasks are saved first (task export into ~/tasks-from-$v.json),"
-    say "        then '$remove' (your ~/.task stays as it is), then 2.6.2 is installed."
-    if ! ask "Replace Taskwarrior $v with 2.6.2?" n; then
+    say "        then '$remove' (your ~/.task stays as it is), then $VERSION is installed."
+    if ! ask "Replace Taskwarrior $v with $VERSION?" n; then
         say "        Nothing changed. To do it yourself: task export > ~/tasks-from-$v.json; $remove;"
         say "        then run this again. More in $REPO#have-3x-already-save-your-tasks-first"
         exit 1
@@ -142,7 +154,7 @@ install_termux() {
     apt install -y "$deb" </dev/null || fail "apt install $DEB failed"
     hash -r
     local v; v=$(task_version)
-    [[ $v == 2.6.* ]] || fail "installed $DEB, but task --version says '${v:-nothing}'"
+    [ "$v" = "$VERSION" ] || fail "installed $DEB, but task --version says '${v:-nothing}'"
     ok "Taskwarrior $v ($(command -v task)), as task2: pkg upgrade never swaps it for 3.x"
 }
 
@@ -164,10 +176,8 @@ build_install() {
     jobs=$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
     mkdir -p "${LOG%/*}"
     say "Building Taskwarrior $label (a couple of minutes; the log is $(tilde "$LOG"))"
-    # CMAKE_POLICY_VERSION_MINIMUM: CMake 4 refuses 2.6.2's cmake_minimum_required(3.0); older CMake ignores it
     if ! ( cd "$dir" &&
-           cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
-                 -DCMAKE_INSTALL_PREFIX="$PREFIX_DIR" . &&
+           cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX_DIR" . &&
            make -j"$jobs" && make install ) >"$LOG" 2>&1 </dev/null; then
         tail -25 "$LOG" >&2
         fail "the build failed (the last lines are above, all of it in $(tilde "$LOG"))"
@@ -225,13 +235,13 @@ install_linux() {
         build_install "$WORK/src" "$REF (${sha:0:9})"
         printf '%s %s %s\n' "$SRC_REPO" "$REF" "$sha" >"$STAMP"
         say "        Built from $REF; run $(tilde "$HOME/.task/scripts/taskwarrior-2.6") again to rebuild when $REF moves"
-        say "        (TASK_REF=release goes back to the 2.6.2 release)."
+        say "        (TASK_REF=release goes back to the $VERSION release)."
     else
         say "Downloading $SRC"
         local tgz
         tgz=$(fetch "source/$SRC" "$SRC_SHA256")
         tar xzf "$tgz" -C "$WORK"
-        build_install "$WORK/task-2.6.2" 2.6.2
+        build_install "$WORK/task-$VERSION" "$VERSION"
         rm -f "$STAMP"
     fi
 
@@ -257,7 +267,7 @@ main() {
         "")      REF=$stamped ;;
         *)       REF=$TASK_REF ;;
     esac
-    if [ -n "$REF" ]; then say "Taskwarrior 2.x from $REF ($SRC_REPO)"; else say "Taskwarrior 2.6.2"; fi
+    if [ -n "$REF" ]; then say "Taskwarrior 2.x from $REF ($SRC_REPO)"; else say "Taskwarrior $VERSION"; fi
     say ""
     if [ -n "$REF" ] && is_termux; then
         fail "TASK_REF builds on Linux; on Termux the task2 deb is the release (termux/build.sh makes one)"
@@ -267,8 +277,15 @@ main() {
 
     local v; v=$(task_version)
     case "$v" in
-        2.*)   if [ -z "$REF" ] && { [ -z "${TASK_REF-}" ] || [ -z "$stamped" ]; }; then
+        2.*)   if [ -n "$REF" ] || [ -n "$stamped" ]; then :     # a ref build, or back from one
+               elif ! older "$v" "$VERSION"; then
                    ok "Taskwarrior $v is installed ($(command -v task)): nothing to do"; return 0
+               elif ours; then
+                   say "Updating Taskwarrior $v to $VERSION: the same data and settings, with fixes"
+               elif [ "${TASK_REF-}" != release ]; then
+                   ok "Taskwarrior $v is installed ($(command -v task)), not by this script: left alone"
+                   say "        $VERSION is $v with fixes. To install it as well: run this with TASK_REF=release"
+                   return 0
                fi ;;
         "")    ;;
         *)     replace_other "$v" ;;
