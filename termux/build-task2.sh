@@ -2,7 +2,7 @@
 # build-task2.sh — build the task2 deb on a phone, in Termux, from a release tarball.
 #
 #   pkg install cmake clang make libgnutls libuuid libandroid-glob
-#   bash build-task2.sh task-2.6.3.tar.gz [REVISION]      # → ./task2_2.6.3-1_aarch64.deb
+#   bash build-task2.sh task-2.6.4.tar.gz [REVISION]      # → ./task2_2.6.4-1_aarch64.deb
 #   (a task-2.7.0-dev.tar.gz gives 2.7.0~dev)
 #
 # The files and dependencies are those of Termux's own last 2.6 package (build.sh, its recipe). It's

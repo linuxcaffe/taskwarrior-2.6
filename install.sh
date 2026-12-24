@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Taskwarrior 2.6.3 on this machine: Termux gets the task2 deb, Linux builds the release into
+# Taskwarrior 2.6.4 on this machine: Termux gets the task2 deb, Linux builds the release into
 # ~/.local (no sudo).
 #
 #   curl -fsSL https://raw.githubusercontent.com/linuxcaffe/taskwarrior-2.6/main/install.sh | bash
@@ -22,11 +22,11 @@ set -euo pipefail
 
 RAW="https://raw.githubusercontent.com/linuxcaffe/taskwarrior-2.6/main"
 REPO="https://github.com/linuxcaffe/taskwarrior-2.6"
-VERSION="2.6.3"
-DEB="task2_2.6.3-1_aarch64.deb"
-DEB_SHA256="e502d59c8e18670c76606f4020cfe3457848fe2827f3040be292c01af4f1f2a6"
+VERSION="2.6.4"
+DEB="task2_2.6.4-1_aarch64.deb"
+DEB_SHA256="feb1e5b7094d29b21f79aa30d7f690c240b836f2926acf4458752ab8178c4d10"
 SRC="task-$VERSION.tar.gz"
-SRC_SHA256="cac50bb61f517391f58cb205eaa210dcf8c465061cffa436b438b895513f7fa9"
+SRC_SHA256="6a6e3a19aeb16f973f9e570653b84557f94d7c9017240751e219069493c3ce0b"
 PREFIX_DIR="${TASK_PREFIX:-$HOME/.local}"
 SRC_REPO="https://github.com/linuxcaffe/taskwarrior-2.x"
 STAMP="$PREFIX_DIR/share/doc/task/built-from"   # "repo ref sha" of a TASK_REF build

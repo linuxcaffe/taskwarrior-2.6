@@ -1,8 +1,8 @@
 # Taskwarrior 2.6
 
-The best source for the best version of `task`: **Taskwarrior 2.6.3**, on Linux or Android. It's 2.6.2 with
+The best source for the best version of `task`: **Taskwarrior 2.6.4**, on Linux or Android. It's 2.6.2 with
 about fifty fixes and the same data files, from the maintained
-[2.x line](https://github.com/linuxcaffe/taskwarrior-2.x) ([release notes](https://github.com/linuxcaffe/taskwarrior-2.x/releases/tag/v2.6.3)).
+[2.x line](https://github.com/linuxcaffe/taskwarrior-2.x) ([release notes](https://github.com/linuxcaffe/taskwarrior-2.x/releases/tag/v2.6.4)).
 
 Taskwarrior 3.x is a different program behind the same name: a new storage engine, a new sync, and
 features from 2.x dropped along the way. Distributions are replacing 2.6.2 with it (Termux already
@@ -19,10 +19,10 @@ The tools that work with 2.6 (hooks, a wrapper, a web UI, sync between machines)
 curl -fsSL https://raw.githubusercontent.com/linuxcaffe/taskwarrior-2.6/main/install.sh | bash
 ```
 
-On Termux it installs the `task2` deb (below); on Linux it builds the 2.6.3 release into `~/.local`, without
-sudo (a couple of minutes), or prints the one line that installs the build tools it's missing. A 2.6.2 it
+On Termux it installs the `task2` deb (below); on Linux it builds the 2.6.4 release into `~/.local`, without
+sudo (a couple of minutes), or prints the one line that installs the build tools it's missing. An older 2.6 it
 installed earlier: it updates it. A 2.6.2 from your distribution: it leaves that alone, and
-`TASK_REF=release` before `bash` installs 2.6.3 as well. A 3.x there: it offers to replace it, and on a yes saves your tasks
+`TASK_REF=release` before `bash` installs 2.6.4 as well. A 3.x there: it offers to replace it, and on a yes saves your tasks
 (`task export`) before removing anything; on Debian and Ubuntu it also stops apt from bringing 3.x back.
 Running it again is harmless. With [awesome-taskwarrior](https://github.com/linuxcaffe/awesome-taskwarrior)'s
 `tw`, the same thing is `tw -I taskwarrior`.
@@ -43,15 +43,15 @@ the file and a copy of `~/.task`.
 
 ## Android (Termux)
 
-`task2` is Taskwarrior 2.6.3 for Termux on aarch64 (most phones), built from the release and named so it
+`task2` is Taskwarrior 2.6.4 for Termux on aarch64 (most phones), built from the release and named so it
 can't be "upgraded" to 3.x.
 
 ```bash
 pkg uninstall taskwarrior        # only if 3.x is installed (save your tasks first, above)
-curl -fLO https://raw.githubusercontent.com/linuxcaffe/taskwarrior-2.6/main/termux/task2_2.6.3-1_aarch64.deb
-echo "e502d59c8e18670c76606f4020cfe3457848fe2827f3040be292c01af4f1f2a6  task2_2.6.3-1_aarch64.deb" | sha256sum -c
-apt install ./task2_2.6.3-1_aarch64.deb
-task --version                   # 2.6.3
+curl -fLO https://raw.githubusercontent.com/linuxcaffe/taskwarrior-2.6/main/termux/task2_2.6.4-1_aarch64.deb
+echo "feb1e5b7094d29b21f79aa30d7f690c240b836f2926acf4458752ab8178c4d10  task2_2.6.4-1_aarch64.deb" | sha256sum -c
+apt install ./task2_2.6.4-1_aarch64.deb
+task --version                   # 2.6.4
 ```
 
 `apt install` (not `dpkg -i`) also installs what it needs: `libc++`, `libgnutls`, `libuuid`,
@@ -73,9 +73,9 @@ Fedora: `cmake make gcc-c++ libuuid-devel gnutls-devel`. Arch: `base-devel cmake
 **2. Build.**
 
 ```bash
-curl -fLO https://raw.githubusercontent.com/linuxcaffe/taskwarrior-2.6/main/source/task-2.6.3.tar.gz
-echo "cac50bb61f517391f58cb205eaa210dcf8c465061cffa436b438b895513f7fa9  task-2.6.3.tar.gz" | sha256sum -c
-tar xzf task-2.6.3.tar.gz && cd task-2.6.3
+curl -fLO https://raw.githubusercontent.com/linuxcaffe/taskwarrior-2.6/main/source/task-2.6.4.tar.gz
+echo "6a6e3a19aeb16f973f9e570653b84557f94d7c9017240751e219069493c3ce0b  task-2.6.4.tar.gz" | sha256sum -c
+tar xzf task-2.6.4.tar.gz && cd task-2.6.4
 cmake -DCMAKE_BUILD_TYPE=Release .
 make -j"$(nproc)"
 ```
@@ -137,7 +137,7 @@ TASK_REF=2.6-dev bash install.sh        # or a tag
 It clones that ref (with its libshared, from `linuxcaffe/libshared`), builds it the same way into `~/.local`,
 and remembers the ref in `~/.local/share/doc/task/built-from`. Running the installer again (under `tw`:
 `~/.task/scripts/taskwarrior-2.6`) rebuilds only when the ref has moved. `TASK_REF=release` goes back to the
-2.6.3 release. Linux only: on Termux the `task2` deb is the release. Needs `git` as well as the build tools.
+2.6.4 release. Linux only: on Termux the `task2` deb is the release. Needs `git` as well as the build tools.
 
 ## What's here
 
@@ -145,9 +145,10 @@ and remembers the ref in `~/.local/share/doc/task/built-from`. Running the insta
 |---|---|---|
 | `install.sh` | The one command above | this repo |
 | `taskwarrior.meta`, `taskwarrior.install` | `tw -I taskwarrior`: its awesome-taskwarrior registry entry | this repo |
-| `source/task-2.6.3.tar.gz` | The 2.6.3 release, with libshared inside | [linuxcaffe/taskwarrior-2.x v2.6.3](https://github.com/linuxcaffe/taskwarrior-2.x/releases/tag/v2.6.3) |
+| `source/task-2.6.4.tar.gz` | The 2.6.4 release, with libshared inside | [linuxcaffe/taskwarrior-2.x v2.6.4](https://github.com/linuxcaffe/taskwarrior-2.x/releases/tag/v2.6.4) |
+| `source/task-2.6.3.tar.gz`, `termux/task2_2.6.3-1_aarch64.deb` | The release before | the same way |
 | `source/task-2.6.2.tar.gz` | The official 2.6.2 release, kept here in case it ever disappears | [GothenburgBitFactory/taskwarrior v2.6.2](https://github.com/GothenburgBitFactory/taskwarrior/releases/tag/v2.6.2) |
-| `termux/task2_2.6.3-1_aarch64.deb` | Taskwarrior 2.6.3 for Termux, packaged as `task2` | built on a phone from `source/task-2.6.3.tar.gz` by `build-task2.sh` |
+| `termux/task2_2.6.4-1_aarch64.deb` | Taskwarrior 2.6.4 for Termux, packaged as `task2` | built on a phone from `source/task-2.6.4.tar.gz` by `build-task2.sh` |
 | `termux/build-task2.sh` | Builds the `task2` deb in Termux from a release tarball | this repo |
 | `termux/task2_2.6.2-3_aarch64.deb` | Taskwarrior 2.6.2 for Termux, packaged as `task2` | Termux's `taskwarrior_2.6.2-3`, renamed by `repack-task2.sh` |
 | `termux/repack-task2.sh` | How 2.6.2-3 was made: renames the Termux deb to `task2`, adds `Conflicts: taskwarrior` | this repo |
