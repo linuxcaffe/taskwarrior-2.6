@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Taskwarrior 2.6.4 on this machine: Termux gets the task2 deb, Linux builds the release into
+# Taskwarrior 2.6.5 on this machine: Termux gets the task2 deb, Linux builds the release into
 # ~/.local (no sudo).
 #
 #   curl -fsSL https://raw.githubusercontent.com/linuxcaffe/taskwarrior-2.6/main/install.sh | bash
@@ -22,11 +22,11 @@ set -euo pipefail
 
 RAW="https://raw.githubusercontent.com/linuxcaffe/taskwarrior-2.6/main"
 REPO="https://github.com/linuxcaffe/taskwarrior-2.6"
-VERSION="2.6.4"
-DEB="task2_2.6.4-1_aarch64.deb"
-DEB_SHA256="feb1e5b7094d29b21f79aa30d7f690c240b836f2926acf4458752ab8178c4d10"
+VERSION="2.6.5"
+DEB="task2_2.6.5-1_aarch64.deb"
+DEB_SHA256="c17b2d78d38795bc955f6fd2ac37a35a73f28bc3bf6b12be84e0e458d14222d2"
 SRC="task-$VERSION.tar.gz"
-SRC_SHA256="6a6e3a19aeb16f973f9e570653b84557f94d7c9017240751e219069493c3ce0b"
+SRC_SHA256="42b70c7dcee79a8ef74c4e655236ac21dc92f4792315987d1c0be12908f3f8a4"
 PREFIX_DIR="${TASK_PREFIX:-$HOME/.local}"
 SRC_REPO="https://github.com/linuxcaffe/taskwarrior-2.x"
 STAMP="$PREFIX_DIR/share/doc/task/built-from"   # "repo ref sha" of a TASK_REF build
@@ -72,7 +72,7 @@ fetch() {
     printf '%s' "$WORK/$name"
 }
 
-# older A B: A is a lower version than B (2.6.4-dev is newer than 2.6.3)
+# older A B: A is a lower version than B (2.6.5-dev is newer than 2.6.4)
 older() { [ "$1" != "$2" ] && [ "$(printf '%s\n' "$1" "$2" | sort -V | head -1)" = "$1" ]; }
 
 # Whether the task that runs here is one this script put there: the task2 deb, or its build
