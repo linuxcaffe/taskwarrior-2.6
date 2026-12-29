@@ -10,7 +10,7 @@ base_url=https://raw.githubusercontent.com/linuxcaffe/taskwarrior-2.6/main
 files=install.sh:script:~/.task/scripts/taskwarrior-2.6,README.md:doc
 tags=taskwarrior,task,2.6.5,termux,android,install,core
 
-checksums=feb3eed3ddc634d6068b4fc5fed6a8992b71b71011b9ef8ed81cde3c51a20fd6,787223fed5ecc8fc4b25121dbf233cd4f228c7d0d68310ca81242a0cfffc2f1b
+checksums=c33a2f0519b08eafc0053482606d04e2432018d818aa175c351cbd502bdc15fb,fd41882f5587ff4b16e5ffdc26da304fa6b6c363435df7853174473c1d74ad2b
 
 author=linuxcaffe + Claude (Taskwarrior: Tomas Babej, Paul Beckingham, Federico Hernandez and contributors)
 license=MIT
