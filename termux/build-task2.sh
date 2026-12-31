@@ -7,7 +7,8 @@
 #
 # The files and dependencies are those of Termux's own last 2.6 package (build.sh, its recipe). It's
 # named task2 and conflicts with taskwarrior, so pkg never "upgrades" it to 3.x.
-# Works in a temp folder; installs nothing.
+# Works in a temp folder; installs nothing. TASK2_SRC=DIR keeps the source and its objects there, so that
+# the next build compiles only what changed (to-phone.sh does that).
 set -euo pipefail
 
 TARBALL=$(realpath "${1:?Usage: $0 task-VERSION.tar.gz [REVISION]}")
@@ -20,6 +21,20 @@ WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 
 tar xzf "$TARBALL" -C "$WORK"
 SRC="$WORK/task-$VERSION" PKG="$WORK/pkg"
+if [ -n "${TASK2_SRC:-}" ]; then     # only the files that differ, or make would see them all as new
+    mkdir -p "$TASK2_SRC"
+    (cd "$SRC" && find . -type f | sort) > "$WORK/files"
+    if [ -f "$TASK2_SRC/.files" ]; then
+        comm -13 "$WORK/files" "$TASK2_SRC/.files" | while IFS= read -r f; do rm -f "$TASK2_SRC/$f"; done
+    fi
+    while IFS= read -r f; do
+        cmp -s "$SRC/$f" "$TASK2_SRC/$f" && continue
+        mkdir -p "$(dirname "$TASK2_SRC/$f")"
+        cp "$SRC/$f" "$TASK2_SRC/$f"; touch "$TASK2_SRC/$f"
+    done < "$WORK/files"
+    cp "$WORK/files" "$TASK2_SRC/.files"
+    SRC=$(realpath "$TASK2_SRC")
+fi
 cd "$SRC"
 cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX" \
       -DCMAKE_EXE_LINKER_FLAGS="-landroid-glob" .
